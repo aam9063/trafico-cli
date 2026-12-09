@@ -183,6 +183,8 @@ Some clients take one line and write their own config; the rest need the JSON. P
 | Claude Code | `claude mcp add trafico --scope user -- trafico mcp` |
 | Codex CLI | `codex mcp add trafico -- trafico mcp` (writes `~/.codex/config.toml`) |
 | Gemini CLI | `gemini mcp add -s user trafico trafico mcp` |
+| Grok Build | `grok mcp add trafico -- trafico mcp` (writes `[mcp_servers.trafico]` in `~/.grok/config.toml`) |
+| Muse Code | `mcp_servers` with `"transport": "stdio"` in `~/.config/muse/settings.json`, alongside `"schema_version": 1` |
 | VS Code / Copilot | `code --add-mcp '{"name":"trafico","command":"trafico","args":["mcp"]}'` |
 | Claude Desktop | JSON below, in `claude_desktop_config.json` |
 | Cursor | JSON below, in `~/.cursor/mcp.json` |
@@ -204,6 +206,10 @@ On Windows the config's `command` may need the full path, `C:\\Users\\<you>\\.lo
 because an MCP client does not always inherit the `PATH` of your shell. Nothing listens on a port: the
 server speaks the protocol on stdin/stdout and keeps diagnostics on stderr, so it never pollutes a
 response (P-01).
+
+That list covers the agents that run on your machine. A personal assistant living in an app or in the
+cloud — Grok outside the TUI, Instinct — cannot launch a local binary: it needs a remote HTTP endpoint
+with OAuth, which this stdio-only v1 does not offer yet.
 
 More detail, per-tool arguments included: [docs/mcp.md](docs/mcp.md).
 
