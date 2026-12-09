@@ -143,7 +143,8 @@ that query would belong in `app` — the TUI does not parse or filter a record.
 
 ## MCP (for agents)
 
-`trafico mcp` runs a read-only Model Context Protocol server over stdio, so an agent asks the same
+`trafico mcp` runs a read-only Model Context Protocol server over stdio — or over HTTP with
+`--http` — so an agent asks the same
 questions in natural language instead of shell commands: `incidencias`, `paneles`, `radares`, `tramos`,
 `rutas` and `estado_feeds` answer with exactly the `--json` contract, attribution included. The four
 recipes of §6.4 ship as MCP **prompts** and the JSON Schemas as **resources**, so the client discovers
@@ -191,7 +192,7 @@ Some clients take one line and write their own config; the rest need the JSON. P
 | Pi | `~/.pi/agent/mcp.json` (user) or `.pi/mcp.json` (project, after trust); `pi mcp list` validates it |
 | Any HTTP client | run `trafico mcp --http` and point it at `http://127.0.0.1:7331/mcp` (a token is required off loopback) |
 
-The JSON those last three take is the same everywhere:
+The JSON Claude Desktop, Cursor and Pi take is the same everywhere:
 
 ```json
 {
@@ -204,9 +205,9 @@ The JSON those last three take is the same everywhere:
 VS Code is the exception to the key name: its `.vscode/mcp.json` uses `servers`, not `mcpServers`.
 
 On Windows the config's `command` may need the full path, `C:\\Users\\<you>\\.local\\bin\\trafico.exe`,
-because an MCP client does not always inherit the `PATH` of your shell. Nothing listens on a port: the
-server speaks the protocol on stdin/stdout and keeps diagnostics on stderr, so it never pollutes a
-response (P-01).
+because an MCP client does not always inherit the `PATH` of your shell. In stdio mode nothing listens on
+a port: the server speaks the protocol on stdin/stdout and keeps diagnostics on stderr, so it never
+pollutes a response (P-01).
 
 That list covers clients that launch the binary (stdio). A client that speaks HTTP instead reaches the
 same server through `trafico mcp --http`: loopback (`127.0.0.1:7331`) by default, `--token` or
@@ -229,6 +230,7 @@ More detail, per-tool arguments included: [docs/mcp.md](docs/mcp.md).
 | `watch service install \| uninstall \| status` | The scheduler unit (systemd / launchd) |
 | `feeds list \| status` | Configured feeds, and their freshness and errors |
 | `doctor` | Configuration, feeds and cache health in one report |
+| `mcp` | The read-only MCP server agents connect to, over stdio or `--http` |
 | `version`, `completion` | Version and shell completion |
 
 ### Incident filters
