@@ -1,9 +1,10 @@
 # trafico-cli · MCP
 
 `trafico mcp` convierte el binario en un servidor **Model Context Protocol (MCP)** que habla por
-**stdio**: el transporte que consumen Claude Desktop, Cursor, Codex y Pi. El resultado es que un agente
-pregunta en lenguaje natural («¿qué pasa en la A-7 en el kilómetro 100?») y recibe el mismo JSON
-congelado que `trafico incidents --json` imprime: el agente aprende un formato, el mismo de `schemas/`.
+**stdio**: el transporte local que consumen Claude Desktop, Cursor, Codex, Pi, Grok Build y Muse Code.
+El resultado es que un agente pregunta en lenguaje natural («¿qué pasa en la A-7 en el kilómetro 100?»)
+y recibe el mismo JSON congelado que `trafico incidents --json` imprime: el agente aprende un formato,
+el mismo de `schemas/`.
 
 La v1 es **solo lectura**, por diseño.
 
@@ -28,6 +29,11 @@ conduce una sesión real por stdio y pide la lista de herramientas:
 Si sale un `result.tools` con seis nombres, el binario está bien y lo que falte es la configuración del
 cliente. Con `prompts/list` salen las cuatro recetas y con `resources/list` los esquemas.
 
+El servidor **negocia la versión** en vez de exigir una: responde `2025-06-18` o `2025-11-25` según lo
+que pida el cliente, y a un cliente que pide una versión más nueva le contesta `2025-11-25` en lugar de
+fallar. Una sesión completa devuelve 6 tools, 4 prompts y 2 resources, y los diagnósticos nunca se
+mezclan con el protocolo (P-01).
+
 Para mirarlo con interfaz, el inspector oficial ejecuta cualquier servidor stdio:
 
 ```bash
@@ -50,6 +56,8 @@ protocolo en stdout y lee en stdin (diagnósticos solo en stderr, P-01).
 | Claude Code | `claude mcp add trafico --scope user -- trafico mcp` |
 | Codex CLI | `codex mcp add trafico -- trafico mcp` (escribe `~/.codex/config.toml`) |
 | Gemini CLI | `gemini mcp add -s user trafico trafico mcp` |
+| Grok Build | `grok mcp add trafico -- trafico mcp` (escribe `[mcp_servers.trafico]` en `~/.grok/config.toml`) |
+| Muse Code | Sin subcomando `add`: se declara en `~/.config/muse/settings.json` (ver abajo) |
 | VS Code / Copilot | `code --add-mcp '{"name":"trafico","command":"trafico","args":["mcp"]}'` |
 
 En Claude Code, `claude mcp list` debe responder `trafico: trafico mcp - ✔ Connected`: esa marca sale de
@@ -107,10 +115,77 @@ conceder confianza al proyecto). El formato es el mismo `mcpServers`, y `pi mcp 
 ```
 
 En cualquiera de los tres la config usa `trafico mcp` sin flags: no hay flag de transporte en la v1
-(stdio es el de los cuatro agentes) y no hay ningún token. El servidor hereda la configuración del
+(stdio es el de todos ellos) y no hay ningún token. El servidor hereda la configuración del
 usuario (`$XDG_CONFIG_HOME/trafico-cli/config.toml`): feeds, lugares guardados y rutas son los mismos
 que usa la CLI. Las ubicaciones, rutas y lugares guardados nunca salen de la máquina: el servidor
 responde al cliente MCP que ya controla el usuario, no abre sinks.
+
+### Grok Build
+
+La TUI de Grok lee sus servidores de `[mcp_servers]` en `~/.grok/config.toml`, y el subcomando escribe
+la entrada por vos:
+
+```bash
+grok mcp add trafico -- trafico mcp
+grok mcp list          # ¿quedó registrado?
+grok inspect --json    # qué configuración descubre para este directorio
+```
+
+A mano queda igual de corto:
+
+```toml
+[mcp_servers.trafico]
+command = "trafico"
+args = ["mcp"]
+enabled = true
+startup_timeout_sec = 30   # default 30
+tool_timeout_sec = 6000    # default 6000
+```
+
+Dos detalles del cliente: en el `.grok/config.toml` del proyecto sólo se leen `[mcp_servers]`,
+`[plugins]` y `[permission]`, así que el resto va en el archivo de usuario; y su superficie de escritorio
+(Agents Window) lee `~/.cursor/mcp.json` por compatibilidad, o sea que la receta de Cursor de arriba
+también le sirve.
+
+### Muse Code
+
+Muse Code no tiene subcomando para agregar servidores: se declaran en el bloque `mcp_servers` de
+`~/.config/muse/settings.json` (o `$XDG_CONFIG_HOME/muse/settings.json` cuando la variable está
+definida). Cada servidor lleva el `transport` explícito:
+
+```json
+{
+  "schema_version": 1,
+  "mcp_servers": {
+    "trafico": {
+      "transport": "stdio",
+      "command": "trafico",
+      "args": ["mcp"],
+      "enabled": true,
+      "mode": "optional"
+    }
+  }
+}
+```
+
+- `schema_version` no es decoración: sin esa clave Muse Code rechaza el archivo al arrancar. Si ya
+tenés un `settings.json`, agregá la clave una vez y dejá el resto como está.
+- `mode` por defecto es `required`: si `trafico` no está en el `PATH`, la sesión entera aborta.
+`optional` lo saltea con un aviso, que es lo que querés para una herramienta de consulta.
+- Las herramientas llegan con prefijo `mcp__trafico__<tool>`, y `/mcp` dentro de una sesión lista el
+inventario conectado. `muse mcp login` es sólo para servidores remotos, no para éste.
+
+### Superficies que no ejecutan binarios locales
+
+La TUI de Grok y Muse Code corren en tu máquina, y por eso pueden lanzar `trafico mcp`. Un asistente
+que vive en una app o en la nube —Grok fuera de la TUI, Instinct— no lanza procesos locales: cuando
+acepta MCP lo hace contra un endpoint **remoto** (HTTP o streamable) con OAuth. Este servidor es stdio
+por decisión de la v1 (S1), así que esas superficies no se conectan hoy, y no hay receta que escribir:
+conectarlas es transporte remoto, una ola aparte con su propio análisis, porque abrir un puerto cambia
+el modelo de exposición de los datos.
+
+Instinct (instinct.com) suma otro motivo: no publica documentación para desarrolladores ni pantalla de
+MCP personalizado, así que tampoco hay contrato que seguir.
 
 ## Herramientas (v1, solo lectura)
 
