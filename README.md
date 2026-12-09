@@ -189,6 +189,7 @@ Some clients take one line and write their own config; the rest need the JSON. P
 | Claude Desktop | JSON below, in `claude_desktop_config.json` |
 | Cursor | JSON below, in `~/.cursor/mcp.json` |
 | Pi | `~/.pi/agent/mcp.json` (user) or `.pi/mcp.json` (project, after trust); `pi mcp list` validates it |
+| Any HTTP client | run `trafico mcp --http` and point it at `http://127.0.0.1:7331/mcp` (a token is required off loopback) |
 
 The JSON those last three take is the same everywhere:
 
@@ -207,9 +208,12 @@ because an MCP client does not always inherit the `PATH` of your shell. Nothing 
 server speaks the protocol on stdin/stdout and keeps diagnostics on stderr, so it never pollutes a
 response (P-01).
 
-That list covers the agents that run on your machine. A personal assistant living in an app or in the
-cloud — Grok outside the TUI, Instinct — cannot launch a local binary: it needs a remote HTTP endpoint
-with OAuth, which this stdio-only v1 does not offer yet.
+That list covers clients that launch the binary (stdio). A client that speaks HTTP instead reaches the
+same server through `trafico mcp --http`: loopback (`127.0.0.1:7331`) by default, `--token` or
+`TRAFICO_MCP_TOKEN` mandatory off loopback, endpoint announced on stderr, and `rutas` left out of the
+tool list because saved routes and places do not go out a port. Assistants that live in an app or in
+the cloud — Grok outside the TUI, Instinct — still cannot reach a loopback port: they need a public
+endpoint with TLS and OAuth, which this project does not ship.
 
 More detail, per-tool arguments included: [docs/mcp.md](docs/mcp.md).
 
