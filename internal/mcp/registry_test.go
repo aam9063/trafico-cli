@@ -65,14 +65,27 @@ func TestV1RegistryCoversTheAgentSurface(t *testing.T) {
 // list, the read-only ones survive.
 func TestExposeToolsDropsMutating(t *testing.T) {
 	entries := append(toolRegistry(), ToolDefinition{Name: "demo-mutante", Mutating: true})
-	exposed := exposeTools(entries)
-	if len(exposed) != 6 {
-		t.Fatalf("exposeTools returned %d entries, want 6 without the mutating one", len(exposed))
-	}
-	for _, entry := range exposed {
-		if entry.Mutating {
-			t.Errorf("exposeTools exposed the mutating %q", entry.Name)
+	for _, transport := range []Transport{TransportStdio, TransportHTTP} {
+		exposed := exposeTools(entries, transport)
+		want := 6
+		if transport != TransportStdio {
+			// The remote surface additionally drops rutas (S4).
+			want = 5
 		}
+		if len(exposed) != want {
+			t.Fatalf("exposeTools over %s returned %d entries, want %d", transport, len(exposed), want)
+		}
+		for _, entry := range exposed {
+			if entry.Mutating {
+				t.Errorf("exposeTools over %s exposed the mutating %q", transport, entry.Name)
+			}
+			if transport != TransportStdio && entry.LocalOnly {
+				t.Errorf("exposeTools over %s exposed the local-only %q (S4)", transport, entry.Name)
+			}
+		}
+	}
+	if _, ok := registryEntry("rutas"); !ok {
+		t.Fatal("the registry lost the rutas entry: the exclusion is per transport, not a registry deletion (S4)")
 	}
 }
 

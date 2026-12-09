@@ -256,6 +256,10 @@ func rutasToolDefinition() ToolDefinition {
 			"todas con sus tramos (contrato de `trafico route list --json`); con name " +
 			"comprueba las incidencias activas en cada tramo de esa ruta (contrato de " +
 			"`trafico route check --json`), con summary. Solo lectura.",
+		// LocalOnly pins S4: the answer carries route names and saved places,
+		// so on the remote HTTP transport the tool is absent (exposeTools);
+		// it only serves the stdio transport a local agent launches.
+		LocalOnly: true,
 		Register: func(server *mcp.Server, deps Deps) {
 			mcp.AddTool(server, readOnlyTool("rutas", "Lista las rutas guardadas, o comprueba las incidencias de una"), func(
 				ctx context.Context, _ *mcp.CallToolRequest, args rutasArgs,
