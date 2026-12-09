@@ -70,12 +70,12 @@ Transporte HTTP para clientes que no lanzan binarios locales. Sigue a la ola 7 (
 
 | ID | Spec | Descripción | Rama | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1, S2 | `trafico mcp --http`: flags `--http`/`--bind`/`--token`, bind a loopback, handler streamable stateless con `JSONResponse`, y test de arranque/cierre | `tr/ola-8-mcp-remoto` | pendiente |
-| T2 | S3, S5, S7 | Auth bearer en tiempo constante, `Origin` vía `http.NewCrossOriginProtection`, límite de cuerpo, timeout por request y tope de concurrencia, con tests de rechazo | `tr/ola-8-mcp-remoto` | pendiente |
-| T3 | S4 | Exclusión de `rutas` en modo remoto dentro de `exposeTools`, y test que falla si aparece | `tr/ola-8-mcp-remoto` | pendiente |
-| T4 | S6 | Endpoint y token por stderr, stdout vacío, y test que lo pinea | `tr/ola-8-mcp-remoto` | pendiente |
-| T5 | S9 | Sesiones HTTP completas contra `httptest`: handshake, `tools/list`, una llamada real, `401` sin token | `tr/ola-8-mcp-remoto` | pendiente |
-| T6 | S10 | Recetas nuevas en `docs/mcp.md` y `README.md`: cliente HTTP local, quién queda afuera y por qué | `tr/ola-8-mcp-remoto` | pendiente |
+| T1 | S1, S2 | `trafico mcp --http`: flags `--http`/`--bind`/`--token`, bind a loopback, handler streamable stateless con `JSONResponse`, y test de arranque/cierre | `tr/ola-8-mcp-remoto` | `b910e78` (transporte) + `a3d8969` (flags) |
+| T2 | S3, S5, S7 | Auth bearer en tiempo constante, `Origin` vía `http.NewCrossOriginProtection`, límite de cuerpo, timeout por request y tope de concurrencia, con tests de rechazo | `tr/ola-8-mcp-remoto` | `b910e78` |
+| T3 | S4 | Exclusión de `rutas` en modo remoto dentro de `exposeTools`, y test que falla si aparece | `tr/ola-8-mcp-remoto` | `b910e78` |
+| T4 | S6 | Endpoint y token por stderr, stdout vacío, y test que lo pinea | `tr/ola-8-mcp-remoto` | `b910e78` + `a3d8969` |
+| T5 | S9 | Sesiones HTTP completas contra `httptest`: handshake, `tools/list`, una llamada real, `401` sin token | `tr/ola-8-mcp-remoto` | `b910e78` |
+| T6 | S10 | Recetas nuevas en `docs/mcp.md` y `README.md`: cliente HTTP local, quién queda afuera y por qué | `tr/ola-8-mcp-remoto` | `aa234a7` |
 
 ## Log
 
@@ -89,3 +89,9 @@ Transporte HTTP para clientes que no lanzan binarios locales. Sigue a la ola 7 (
 - **L4** — Decisión de alcance del usuario: «Abrir la ola de transporte remoto», que la define como
   «spike y diseño: flag de transporte, bind a loopback por defecto, auth por token y regla de oro
   intacta», asumiendo que «es cambio de alcance y toca la superficie de seguridad».
+- **L5** — Verificación de cierre: `internal/mcp` y `internal/cli` en verde; sesión HTTP real contra el
+  binario (initialize `200`, cinco herramientas sin `rutas`, `estado_feeds` con `attribution` y
+  `meta.published_at`, `401` con y sin challenge, `405` en un GET, stdout vacío, token ausente de toda
+  salida); `--bind` sin `--http` y `--http` fuera de loopback sin token salen con código 2. Dos
+  correcciones propias antes del commit: `RunHTTP` esperaba al contexto con el servidor ya detenido
+  (deadlock en la ruta de error) y el anuncio por stderr anidaba paréntesis.
