@@ -20,6 +20,12 @@ type ToolDefinition struct {
 	// gate — the test and exposeTools — keeps them off the wire until
 	// mutation support is designed.
 	Mutating bool
+	// LocalOnly reports whether the tool answers with data that must never
+	// leave the machine over a network transport (S4): rutas carries route
+	// names and saved places, so exposeTools drops it on every transport
+	// that is not stdio and the exclusion is code plus a test over the
+	// wire, not a note in the docs.
+	LocalOnly bool
 	// Register installs the tool on the server bound to deps. Read-only
 	// tools must return the --json contract in a single mcp.TextContent
 	// (S4): one JSON value, never a second format.
@@ -42,13 +48,18 @@ func toolRegistry() []ToolDefinition {
 	}
 }
 
-// exposeTools returns the entries v1 may expose: the read-only ones (S2).
-// A mutating entry is absent from the server tools/list, which is what the
-// session test pins over the wire, not only over the registry slice.
-func exposeTools(entries []ToolDefinition) []ToolDefinition {
+// exposeTools returns the entries the given transport may expose (S2, S4).
+// A mutating entry is absent from the server tools/list on every transport,
+// which is what the session test pins over the wire, not only over the
+// registry slice; a local-only entry is additionally absent on every
+// transport that is not stdio (S4: saved routes stay local).
+func exposeTools(entries []ToolDefinition, transport Transport) []ToolDefinition {
 	exposed := make([]ToolDefinition, 0, len(entries))
 	for _, entry := range entries {
 		if entry.Mutating {
+			continue
+		}
+		if transport != TransportStdio && entry.LocalOnly {
 			continue
 		}
 		exposed = append(exposed, entry)
