@@ -1,10 +1,11 @@
 # trafico-cli · MCP
 
-`trafico mcp` convierte el binario en un servidor **Model Context Protocol (MCP)** que habla por
-**stdio**: el transporte local que consumen Claude Desktop, Cursor, Codex, Pi, Grok Build y Muse Code.
-El resultado es que un agente pregunta en lenguaje natural («¿qué pasa en la A-7 en el kilómetro 100?»)
-y recibe el mismo JSON congelado que `trafico incidents --json` imprime: el agente aprende un formato,
-el mismo de `schemas/`.
+`trafico mcp` convierte el binario en un servidor **Model Context Protocol (MCP)**. Sin flags habla por
+**stdio**, el transporte local que consumen Claude Desktop, Cursor, Codex, Pi, Grok Build y Muse Code;
+con `--http` habla **streamable HTTP** en loopback, para un cliente que no lanza procesos. El resultado
+es que un agente pregunta en lenguaje natural («¿qué pasa en la A-7 en el kilómetro 100?») y recibe el
+mismo JSON congelado que `trafico incidents --json` imprime: el agente aprende un formato, el mismo de
+`schemas/`.
 
 La v1 es **solo lectura**, por diseño.
 
@@ -46,8 +47,9 @@ de tu shell.
 
 ## Conectar el agente
 
-El binario ya instalado es todo lo que hace falta: el servidor no abre puerto ni pid, escribe el
-protocolo en stdout y lee en stdin (diagnósticos solo en stderr, P-01).
+El binario ya instalado es todo lo que hace falta: en stdio el servidor no abre puerto ni pid, escribe
+el protocolo en stdout y lee en stdin (diagnósticos solo en stderr, P-01). El modo HTTP, el único que
+abre un puerto, se explica más abajo.
 
 ### Si tu cliente tiene CLI, es una línea
 
@@ -114,8 +116,8 @@ conceder confianza al proyecto). El formato es el mismo `mcpServers`, y `pi mcp 
 }
 ```
 
-En cualquiera de los tres la config usa `trafico mcp` sin flags: no hay flag de transporte en la v1
-(stdio es el de todos ellos) y no hay ningún token. El servidor hereda la configuración del
+En cualquiera de los tres la config usa `trafico mcp` sin flags: el transporte por defecto es stdio,
+que es el que estos clientes lanzan, y no hay ningún token. El servidor hereda la configuración del
 usuario (`$XDG_CONFIG_HOME/trafico-cli/config.toml`): feeds, lugares guardados y rutas son los mismos
 que usa la CLI. Las ubicaciones, rutas y lugares guardados nunca salen de la máquina: el servidor
 responde al cliente MCP que ya controla el usuario, no abre sinks.
@@ -175,17 +177,43 @@ tenés un `settings.json`, agregá la clave una vez y dejá el resto como está.
 - Las herramientas llegan con prefijo `mcp__trafico__<tool>`, y `/mcp` dentro de una sesión lista el
 inventario conectado. `muse mcp login` es sólo para servidores remotos, no para éste.
 
-### Superficies que no ejecutan binarios locales
+### Transporte HTTP (sin sesiones)
 
-La TUI de Grok y Muse Code corren en tu máquina, y por eso pueden lanzar `trafico mcp`. Un asistente
-que vive en una app o en la nube —Grok fuera de la TUI, Instinct— no lanza procesos locales: cuando
-acepta MCP lo hace contra un endpoint **remoto** (HTTP o streamable) con OAuth. Este servidor es stdio
-por decisión de la v1 (S1), así que esas superficies no se conectan hoy, y no hay receta que escribir:
-conectarlas es transporte remoto, una ola aparte con su propio análisis, porque abrir un puerto cambia
-el modelo de exposición de los datos.
+Un cliente que no lanza procesos locales pero sí habla HTTP —o uno que corre en otra máquina de tu
+red— puede apuntar al mismo servidor por **streamable HTTP**:
 
-Instinct (instinct.com) suma otro motivo: no publica documentación para desarrolladores ni pantalla de
-MCP personalizado, así que tampoco hay contrato que seguir.
+```bash
+trafico mcp --http                                    # escucha en 127.0.0.1:7331
+trafico mcp --http --bind 127.0.0.1:9000 --token "$TRAFICO_MCP_TOKEN"
+```
+
+```json
+{
+  "mcpServers": {
+    "trafico": {
+      "url": "http://127.0.0.1:7331/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+- **Loopback por defecto.** Una dirección que no sea de loopback no arranca sin `--token` (o
+  `TRAFICO_MCP_TOKEN`): el servidor se niega, no advierte.
+- El endpoint se anuncia por **stderr** y stdout queda vacío, igual que en stdio (P-01).
+- En modo HTTP **`rutas` no está en la lista**: devuelve nombres de rutas y lugares guardados, y eso no
+  sale por un puerto. Las otras cinco herramientas sí, porque devuelven datos públicos de la DGT.
+- El token no se imprime ni se guarda: si querés uno, lo generás vos (`openssl rand -hex 32`).
+- El servidor no guarda sesiones: un `GET` a `/mcp` responde 405 y las respuestas son JSON.
+- Detrás de un proxy con TLS el transporte queda cifrado; el binario no negocia certificados.
+
+### Quiénes siguen afuera
+
+Un asistente que vive en una app o en la nube —Grok fuera de la TUI, Instinct— no alcanza ni siquiera
+el modo HTTP: no puede llegar a tu `127.0.0.1`. Conectarlo pide un endpoint público con TLS y OAuth, que
+es otra ola y otra decisión, porque cambia quién puede preguntar por las carreteras. Instinct suma otro
+motivo: no publica documentación para desarrolladores ni pantalla de MCP personalizado, así que tampoco
+hay contrato que seguir.
 
 ## Herramientas (v1, solo lectura)
 

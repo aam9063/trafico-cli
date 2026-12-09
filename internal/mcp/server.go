@@ -53,10 +53,19 @@ func NewServer(deps Deps) *mcp.Server {
 // that the gate refuses the write surface instead of hiding only this
 // package's choices.
 func newServer(deps Deps, entries []ToolDefinition) *mcp.Server {
+	return newServerFor(deps, entries, TransportStdio)
+}
+
+// newServerFor builds the server over an explicit registry slice and
+// transport. Internal: the S2 gate test builds its own list with a mutating
+// demo entry to pin that the gate refuses the write surface, and the remote
+// handler passes TransportHTTP so exposeTools also drops the local-only
+// tools (S4: rutas never leaves the machine over a port).
+func newServerFor(deps Deps, entries []ToolDefinition, transport Transport) *mcp.Server {
 	srv := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: deps.Version}, &mcp.ServerOptions{
 		Instructions: serverInstructions,
 	})
-	registerTools(srv, deps, exposeTools(entries))
+	registerTools(srv, deps, exposeTools(entries, transport))
 	registerPrompts(srv)
 	registerResources(srv)
 	return srv

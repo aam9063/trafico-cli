@@ -190,11 +190,19 @@ Flags:
 
 ### `trafico mcp`
 
-Serve the Model Context Protocol (MCP) over stdio for AI agents.
+Serve the Model Context Protocol (MCP) for AI agents.
 
-Runs a read-only MCP server on stdin/stdout: AI agents can query incidents, variable message signs, radars, road sections, saved routes and feed status without shell commands, and get the same JSON contract the --json flag prints.
+Without flags it runs a read-only MCP server on stdin/stdout: AI agents can query incidents, variable message signs, radars, road sections, saved routes and feed status without shell commands, and get the same JSON contract the --json flag prints.
 
-The v1 tools are read-only by design; saved-route and watch writes stay CLI affairs. Connect your agent with the command `trafico mcp` (docs/mcp.md).
+With --http the same server is also reachable over streamable HTTP at http://<bind>/mcp, for agents that cannot launch local binaries. Without --bind it listens on 127.0.0.1:7331 (loopback only). Outside loopback a token is required: pass --token or the environment variable TRAFICO_MCP_TOKEN, or the server refuses to start; every request must present it as Authorization: Bearer <token>. The token value is never printed anywhere.
+
+The v1 tools are read-only by design; saved-route and watch writes stay CLI affairs. In HTTP mode the `rutas` tool is additionally absent (S4): route names and saved places never leave the machine over a port — the other five tools do, because they answer public DGT data. Connect your agent with the command `trafico mcp` or `trafico mcp --http` (docs/mcp.md).
+
+Flags:
+
+- `--bind` (default `127.0.0.1:7331`) — address to listen on in --http mode (host:port); non-loopback requires --token
+- `--http` — serve the MCP protocol over streamable HTTP instead of stdio (loopback only by default)
+- `--token` — bearer token remote clients must present (requires --http; falls back to TRAFICO_MCP_TOKEN)
 
 ### `trafico place`
 
