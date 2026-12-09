@@ -224,11 +224,16 @@ More detail, per-tool arguments included: [docs/mcp.md](docs/mcp.md).
 |---|---|
 | `incidents` | Current or planned incidents, with every filter below |
 | `incidents show <id>` | One incident by its `dgt:<record id>` |
+| `signs` | Variable message signs, per road and direction |
+| `radars` | Fixed radars, per road and direction |
+| `sections` | Road sections from the INVIVE inventory, and animal-collision black spots |
 | `route add \| list \| show \| remove \| check` | Saved routes of road segments, and their current state |
 | `place add \| list \| remove` | Saved coordinates for `--near` |
 | `watch add \| list \| show \| remove \| check \| run` | Saved watches, and the vigilance cycle |
 | `watch service install \| uninstall \| status` | The scheduler unit (systemd / launchd) |
 | `feeds list \| status` | Configured feeds, and their freshness and errors |
+| `schema` | The published JSON Schemas, or one of them |
+| `skills` | The embedded recipes for AI agents (§6.4) |
 | `doctor` | Configuration, feeds and cache health in one report |
 | `mcp` | The read-only MCP server agents connect to, over stdio or `--http` |
 | `version`, `completion` | Version and shell completion |
